@@ -14,7 +14,7 @@ namespace Library.Service.CacheService
 
         public async Task<T> GetOrCreate<T>(CacheOptions<T> options)
         {
-            return (await _cache.GetOrCreateAsync(options.NomeCache, async entry =>
+            return (await _cache.GetOrCreateAsync(options.CacheKey, async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = options.DurataCache;
                 return await options.Task();
@@ -23,10 +23,10 @@ namespace Library.Service.CacheService
 
         public async Task<T?> UpdateCache<T>(CacheUpdate<T> options)
         {
-            if (_cache.TryGetValue(options.NomeCache, out T? currentValue) && currentValue != null)
+            if (_cache.TryGetValue(options.CacheKey, out T? currentValue) && currentValue != null)
             {
                 T? updatedValue = await options.Task(currentValue);
-                _cache.Set(options.NomeCache, updatedValue, options.DurataCache);
+                _cache.Set(options.CacheKey, updatedValue, options.DurataCache);
                 return updatedValue;
             }
 

@@ -13,6 +13,5 @@ namespace UserForms
     public class UserRuoloUpdateForm
     {
         public RuoloUtente ruolo { get; set; } = RuoloUtente.User;
-        public PermessiUtente permessi { get; set; } = new();
     }
 }

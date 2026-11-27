@@ -22,9 +22,14 @@ namespace Cron.Services
                 .ToListAsync();
         }
 
-        public async Task PostUtentiCron(string idUtente, string azione, SezioneCron sezione)
+        public async Task PostUtentiCron(
+            string idUtente,
+            NotificaUtente notifica,
+            SezioneCron sezione,
+            string? dettaglio = null)
         {
             string sezioneString = sezione.GetNameEnum();
+            string azione = notifica.ToAzione(dettaglio);
 
             await _context.Database.ExecuteSqlInterpolatedAsync(
                 $@"

@@ -79,7 +79,7 @@ namespace Utenti.Controllers
 
                     await cronService.PostUtentiCron(
                         idUtente: user.id,
-                        azione: "Ha effettuato il Login",
+                        notifica: NotificaUtente.LoginUtente,
                         sezione: SezioneCron.Profilo
                     );
                 });
@@ -102,13 +102,29 @@ namespace Utenti.Controllers
         public async Task<ActionResult> PostUser(
             [FromBody] UserPostForm userForm)
         {
-            return await _task.SqlFunc(new SqlTaskOptions
+            ActionResult result = await _task.SqlFunc(new SqlTaskOptions
             {
                 Sql = () => _utentiService.AggiungiUtente(userForm),
                 SuccessMessage = "Utente aggiunto con successo",
                 ErrorMessage = "Errore creazione utente"
+            });
+
+            if (result is OkObjectResult)
+            {
+                _backgroundService.FireAndForget(async sp =>
+                {
+                    CronService cronService =
+                        sp.GetRequiredService<CronService>();
+
+                    await cronService.PostUtentiCron(
+                        idUtente: userForm.username,
+                        notifica: NotificaUtente.CreazioneUtente,
+                        sezione: SezioneCron.Profilo
+                    );
+                });
             }
-            );
+
+            return result;
         }
 
         // [Authorize]
@@ -185,8 +201,9 @@ namespace Utenti.Controllers
 
                     await cronService.PostUtentiCron(
                         idUtente: idUtente,
-                        azione: $"Ha aggiornato il suo ruolo in {ruoloForm.ruolo}",
-                        sezione: SezioneCron.Admin
+                        notifica: NotificaUtente.ModificaRuoloUtente,
+                        sezione: SezioneCron.Admin,
+                        dettaglio: ruoloForm.ruolo.ToString()
                     );
                 });
             }

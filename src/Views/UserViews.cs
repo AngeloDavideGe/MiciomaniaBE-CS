@@ -8,7 +8,7 @@ namespace UserViews
         public string nome { get; set; } = "";
         public string? profilePic { get; set; } = "";
         public RuoloUtente ruolo { get; set; } = RuoloUtente.User;
-        public PermessiUtente permessi { get; set; } = new();
+        // public PermessiUtente permessi { get; set; } = new();
     }
 
     public class UserDto

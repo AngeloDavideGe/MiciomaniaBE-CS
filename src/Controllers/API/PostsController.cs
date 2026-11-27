@@ -79,7 +79,7 @@ namespace Posts.Controllers
 
                     await cronService.PostUtentiCron(
                         idUtente: postForm.idUtente,
-                        azione: $"Ha aggiunto un nuovo post",
+                        notifica: NotificaUtente.AggiuntaTweet,
                         sezione: SezioneCron.Posts
                     );
                 });

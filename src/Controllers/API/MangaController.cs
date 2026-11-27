@@ -84,7 +84,7 @@ namespace Manga.Controllers
 
                     await cronService.PostUtentiCron(
                         idUtente: "indykun",
-                        azione: $"Ha aggiunto un nuovo manga",
+                        notifica: NotificaUtente.AggiuntaManga,
                         sezione: SezioneCron.Manga
                     );
                 });
@@ -113,7 +113,7 @@ namespace Manga.Controllers
 
                     await cronService.PostUtentiCron(
                         idUtente: idUtente,
-                        azione: $"Ha aggiornato i suoi manga preferiti",
+                        notifica: NotificaUtente.AggiornamentoMangaPreferiti,
                         sezione: SezioneCron.Manga
                     );
                 });

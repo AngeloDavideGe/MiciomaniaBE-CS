@@ -28,7 +28,7 @@ namespace Utenti.Services
         {
             return _cache.GetOrCreate(new CacheOptions<List<UserParams>>
             {
-                NomeCache = "UtentiCache",
+                CacheKey = CacheKey.UtentiCache,
                 DurataCache = TimeSpan.FromHours(2),
                 Task = async () =>
                 {
@@ -47,10 +47,10 @@ namespace Utenti.Services
                         )
                         .ToListAsync();
 
-                    foreach (UserParams utente in utenti)
-                    {
-                        utente.permessi = PermessiUtente.ForRole(utente.ruolo);
-                    }
+                    // foreach (UserParams utente in utenti)
+                    // {
+                    //     utente.permessi = PermessiUtente.ForRole(utente.ruolo);
+                    // }
 
                     return utenti;
                 }
@@ -152,14 +152,14 @@ namespace Utenti.Services
         {
             Task task1 = _context.Database.ExecuteSqlInterpolatedAsync(
                 $@"UPDATE utenti_schema.admin 
-                SET ruolo = {ruolo.ruolo.ToDatabaseValue()}, permessi = {JsonSerializer.Serialize(ruolo.permessi)} 
+                SET ruolo = {ruolo.ruolo.ToDatabaseValue()}
                 WHERE ""idUtente"" = {idUtente};"
             );
 
             Task task2 = _cache.UpdateCache(
                 new CacheUpdate<List<UserParams>>
                 {
-                    NomeCache = "UtentiCache",
+                    CacheKey = CacheKey.UtentiCache,
                     DurataCache = TimeSpan.FromHours(2),
                     Task = (List<UserParams> utenti) =>
                     {
@@ -167,7 +167,7 @@ namespace Utenti.Services
                         if (utente != null)
                         {
                             utente.ruolo = ruolo.ruolo;
-                            utente.permessi = PermessiUtente.ForRole(ruolo.ruolo);
+                            // utente.permessi = PermessiUtente.ForRole(ruolo.ruolo);
                         }
 
                         return Task.FromResult(utenti);

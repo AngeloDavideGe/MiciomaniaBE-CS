@@ -49,7 +49,7 @@ namespace Manga.Services
             return await _cacheService.GetOrCreate(new CacheOptions<List<MangaClass>>
             {
                 Task = () => context.ListaManga.ToListAsync(),
-                NomeCache = "AllManga",
+                CacheKey = CacheKey.AllManga,
                 DurataCache = TimeSpan.FromHours(2)
             });
         }
@@ -61,7 +61,7 @@ namespace Manga.Services
             return await _cacheService.GetOrCreate(new CacheOptions<List<MangaMiciomania>>
             {
                 Task = () => context.MangaMiciomania.ToListAsync(),
-                NomeCache = "AllMangaMiciomania",
+                CacheKey = CacheKey.AllMangaMiciomania,
                 DurataCache = TimeSpan.FromHours(2)
             });
         }
@@ -73,7 +73,7 @@ namespace Manga.Services
             return await _cacheService.GetOrCreate(new CacheOptions<List<CanzoniMiciomania>>
             {
                 Task = () => context.CanzoniMiciomania.ToListAsync(),
-                NomeCache = "AllCanzoniMiciomania",
+                CacheKey = CacheKey.AllCanzoniMiciomania,
                 DurataCache = TimeSpan.FromHours(2)
             });
         }

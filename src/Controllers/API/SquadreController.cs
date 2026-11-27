@@ -72,8 +72,9 @@ namespace Squadre.Controllers
 
                     await cronService.PostUtentiCron(
                         idUtente: idUtente,
-                        azione: $"Ha ottenuto {squadreUtenteForm.punteggio} punti ai mini-giochi",
-                        sezione: SezioneCron.Games
+                        notifica: NotificaUtente.AggiornamentoPunteggio,
+                        sezione: SezioneCron.Games,
+                        dettaglio: squadreUtenteForm.punteggio.ToString()
                     );
                 });
             }

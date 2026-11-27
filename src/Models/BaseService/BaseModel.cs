@@ -30,17 +30,25 @@ namespace TaskOption
         public string ErrorMessage { get; set; } = "Errore interno del server";
     }
 
+    public enum CacheKey
+    {
+        UtentiCache,
+        AllManga,
+        AllMangaMiciomania,
+        AllCanzoniMiciomania
+    }
+
     public class CacheOptions<T>
     {
         public required Func<Task<T>> Task { get; set; }
-        public required string NomeCache { get; set; }
+        public required CacheKey CacheKey { get; set; }
         public required TimeSpan DurataCache { get; set; }
     }
 
     public class CacheUpdate<T>
     {
         public required Func<T, Task<T>> Task { get; set; }
-        public required string NomeCache { get; set; }
+        public required CacheKey CacheKey { get; set; }
         public required TimeSpan DurataCache { get; set; }
     }
 }
