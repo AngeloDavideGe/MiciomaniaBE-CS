@@ -10,12 +10,13 @@ using CronModels;
 using Cron.Services;
 using Microsoft.AspNetCore.Authorization;
 using UserViews;
+using System.Security.Claims;
 
 namespace Posts.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class PostsController
+    public class PostsController : ControllerBase
     {
         private readonly PostsService _postsService;
         private readonly AppTaskService _tasks;
@@ -59,11 +60,14 @@ namespace Posts.Controllers
             });
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize]
         [HttpPost("post_tweet")]
         public async Task<ActionResult> PostTweet([FromBody] PostsUtenteForm postForm)
         {
+            string? idUtente = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(idUtente) || postForm.idUtente != idUtente)
+                return Forbid();
+
             ActionResult result = await _tasks.SqlFunc(new SqlTaskOptions
             {
                 Sql = () => _postsService.AggungiTweet(postForm),
@@ -88,30 +92,30 @@ namespace Posts.Controllers
             return result;
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize]
         [HttpPost("update_tweet/{id}")]
-        public async Task<ActionResult> UpdateTweet([FromRoute] int id, [FromBody] PostsUtenteForm postForm)
+        public async Task<ActionResult> UpdateTweet(
+            [FromRoute] int id,
+            [FromBody] PostsUtenteForm postForm)
         {
-            return await _tasks.SqlFunc(new SqlTaskOptions
-            {
-                Sql = () => _postsService.AggiornaTweet(id, postForm),
-                ErrorMessage = "Errore nell'aggiornamento del tweet",
-                SuccessMessage = "Tweet aggiornato con successo"
-            });
+            string? idUtente = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(idUtente) || postForm.idUtente != idUtente)
+                return Forbid();
+
+            bool updated = await _postsService.AggiornaTweet(id, idUtente, postForm);
+            return updated ? Ok() : NotFound();
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize]
         [HttpDelete("delete_post/{id}")]
         public async Task<ActionResult> DeletePost([FromRoute] int id)
         {
-            return await _tasks.SqlFunc(new SqlTaskOptions
-            {
-                Sql = () => _postsService.Elimiweet(id),
-                ErrorMessage = "Errore nell'eliminazione del tweet",
-                SuccessMessage = "Tweet eliminato con successo"
-            });
+            string? idUtente = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(idUtente))
+                return Forbid();
+
+            bool deleted = await _postsService.Elimiweet(id, idUtente);
+            return deleted ? Ok() : NotFound();
         }
     }
 }

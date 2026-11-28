@@ -14,9 +14,12 @@ namespace Cron.Services
             _context = context;
         }
 
-        public async Task<List<CronUtenti>> GetUtentiCron(int maxElems)
+        public async Task<List<CronUtenti>> GetUtentiCron(
+            string idUtente,
+            int maxElems)
         {
             return await _context.CronUtenti
+                .Where(cron => cron.idUtente == idUtente)
                 .OrderByDescending((CronUtenti cron) => cron.created_at)
                 .Take(maxElems)
                 .ToListAsync();

@@ -44,11 +44,20 @@ namespace Squadre.Services
                 .ToListAsync();
         }
 
-        public Task UpdatePunteggioGiocatore(
+        public async Task<bool> UpdatePunteggioGiocatore(
             string idUtente,
             SquadreUtenteForm squadreUtenteForm)
         {
-            return _context.Database.ExecuteSqlInterpolatedAsync(
+            bool isInTeam = await _context.Giocatori.AnyAsync(
+                giocatore =>
+                    giocatore.idUtente == idUtente &&
+                    giocatore.squadra == squadreUtenteForm.nomeSquadra
+            );
+
+            if (!isInTeam)
+                return false;
+
+            await _context.Database.ExecuteSqlInterpolatedAsync(
                 $@"
                     UPDATE squadre_schema.squadre
                     SET punteggio = punteggio + {squadreUtenteForm.punteggio}
@@ -59,6 +68,8 @@ namespace Squadre.Services
                     WHERE ""idUtente"" = {idUtente};
                 "
             );
+
+            return true;
         }
     }
 }

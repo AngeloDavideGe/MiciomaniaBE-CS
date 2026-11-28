@@ -10,12 +10,13 @@ using Cron.Services;
 using MangaMiciomaniaModels;
 using CanzoniModels;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Manga.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class MangaController
+    public class MangaController : ControllerBase
     {
         private readonly MangaService _mangaService;
         private readonly AppTaskService _tasks;
@@ -52,11 +53,13 @@ namespace Manga.Controllers
             });
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize]
         [HttpGet("get_manga_utente/{idUtente}")]
         public async Task<ActionResult<MangaUtenteGet>> GetMangaUtente(string idUtente)
         {
+            if (User.FindFirstValue(ClaimTypes.NameIdentifier) != idUtente)
+                return Forbid();
+
             return await _tasks.SingleTask(new SingleTaskOptions<MangaUtenteGet>
             {
                 Task = () => _mangaService.GetMangaUtente(idUtente),
@@ -64,8 +67,7 @@ namespace Manga.Controllers
             });
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize(Roles = "admin,miciomane")]
         [HttpPost("post_manga")]
         public async Task<ActionResult> PostManga([FromBody] MangaClass mangaForm)
         {
@@ -93,11 +95,13 @@ namespace Manga.Controllers
             return result;
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize]
         [HttpPut("upsert_manga_preferiti/{idUtente}")]
         public async Task<ActionResult> UpdateMangaPreferiti(string idUtente, [FromBody] MangaUtenteGet nuoviManga)
         {
+            if (User.FindFirstValue(ClaimTypes.NameIdentifier) != idUtente)
+                return Forbid();
+
             ActionResult result = await _tasks.SqlFunc(new SqlTaskOptions
             {
                 Sql = () => _mangaService.UpsertManga(idUtente, nuoviManga),

@@ -10,12 +10,13 @@ using Library.Service.BackGroundService;
 using Cron.Services;
 using CronModels;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Interazioni.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class InterazioniController
+    public class InterazioniController : ControllerBase
     {
         private readonly InterazioniService _interazioniService;
         private readonly BackGroundService _backgroundService;
@@ -82,11 +83,14 @@ namespace Interazioni.Controllers
             });
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize]
         [HttpPut("upsert_interazione")]
         public async Task<ActionResult> UpsertInterazione([FromBody] InterazioniPut input)
         {
+            string? idUtente = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(idUtente) || input.user1 != idUtente)
+                return Forbid();
+
             ActionResult result = await _task.SqlFunc(new SqlTaskOptions
             {
                 Sql = () => _interazioniService.UpsertInterazione(input),

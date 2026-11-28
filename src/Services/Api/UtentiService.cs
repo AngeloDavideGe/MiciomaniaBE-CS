@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AdminModels;
 using Library.Service.CacheService;
+using Library.Service.Security;
 using Data.ApplicationDbContext;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -59,9 +60,20 @@ namespace Utenti.Services
 
         public async Task<UserDto?> GetUtenteByCredentials(string email, string password)
         {
+            User? account = await _context.Users
+                .FirstOrDefaultAsync(user => user.email == email);
+
+            if (
+                account == null ||
+                !PasswordHasher.Verify(password, account.password)
+            )
+            {
+                return null;
+            }
+
             return await (
                 from u in _context.Users
-                where u.email == email && u.password == password
+                where u.id == account.id
 
                 join a in _context.Admins
                     on u.id equals a.idUtente into adminGroup
@@ -85,7 +97,6 @@ namespace Utenti.Services
                     {
                         nome = u.nome,
                         email = u.email,
-                        password = u.password,
                         profilePic = u.profilePic,
                     },
                     profile = new ProfileDto
@@ -106,17 +117,49 @@ namespace Utenti.Services
 
         public Task AggiungiUtente(UserPostForm userForm)
         {
+            if (
+                userForm.password.Length < 12 ||
+                userForm.password.Length > 128
+            )
+            {
+                throw new ArgumentException(
+                    "La password deve contenere tra 12 e 128 caratteri",
+                    nameof(userForm)
+                );
+            }
+
             return _context.Database.ExecuteSqlRawAsync(
                 "SELECT utenti_schema.create_user_complete({0}, {1}, {2}, {3})",
                 userForm.username,
                 userForm.nome,
                 userForm.email,
-                userForm.password
+                PasswordHasher.Hash(userForm.password)
             );
         }
 
-        public Task AggiornaUtente(string id, UserDto userForm)
+        public async Task AggiornaUtente(string id, UserDto userForm)
         {
+            User? currentUser = await _context.Users
+                .FirstOrDefaultAsync(user => user.id == id);
+
+            if (currentUser == null)
+                throw new InvalidOperationException("Utente non trovato");
+
+            string passwordHash = currentUser.password;
+            string? newPassword = userForm.credenziali.password;
+            if (!string.IsNullOrEmpty(newPassword))
+            {
+                if (newPassword.Length < 12 || newPassword.Length > 128)
+                {
+                    throw new ArgumentException(
+                        "La password deve contenere tra 12 e 128 caratteri",
+                        nameof(userForm)
+                    );
+                }
+
+                passwordHash = PasswordHasher.Hash(newPassword);
+            }
+
             var compleannoParam = new NpgsqlParameter(
                 "compleanno",
                 NpgsqlTypes.NpgsqlDbType.Timestamp
@@ -125,12 +168,12 @@ namespace Utenti.Services
                 Value = DateTime.SpecifyKind(userForm.profile.compleanno ?? DateTime.MinValue, DateTimeKind.Unspecified)
             };
 
-            return _context.Database.ExecuteSqlInterpolatedAsync(
+            await _context.Database.ExecuteSqlInterpolatedAsync(
                 $@"SELECT utenti_schema.update_user_complete(
                     {id},
                     {userForm.credenziali.nome},
                     {userForm.credenziali.email},
-                    {userForm.credenziali.password},
+                    {passwordHash},
                     {userForm.credenziali.profilePic},
                     {userForm.iscrizione.provincia},
                     {userForm.profile.bio},

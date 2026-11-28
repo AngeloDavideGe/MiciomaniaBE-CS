@@ -2,6 +2,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using AdminModels;
 using UserViews;
 
 namespace Library.Service.TokenServices
@@ -46,6 +47,11 @@ namespace Library.Service.TokenServices
                 new Claim(
                     ClaimTypes.NameIdentifier,
                     user.id
+                ),
+
+                new Claim(
+                    ClaimTypes.Role,
+                    user.admin.ruolo.ToDatabaseValue()
                 ),
 
                 new Claim(

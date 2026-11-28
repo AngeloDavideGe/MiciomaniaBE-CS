@@ -54,8 +54,7 @@ namespace Posts.Services
                     credenziali = new CredenzialiDto
                     {
                         nome = u.nome,
-                        email = u.email,
-                        password = u.password,
+                        email = "",
                         profilePic = u.profilePic
                     },
                     profile = new ProfileDto
@@ -126,12 +125,16 @@ namespace Posts.Services
             return _context.SaveChangesAsync();
         }
 
-        public async Task AggiornaTweet(int id, PostsUtenteForm postForm)
+        public async Task<bool> AggiornaTweet(
+            int id,
+            string idUtente,
+            PostsUtenteForm postForm)
         {
-            Tweet? tweet = await _context.Tweets.FindAsync(id);
+            Tweet? tweet = await _context.Tweets
+                .FirstOrDefaultAsync(t => t.id == id && t.idUtente == idUtente);
 
             if (tweet == null)
-                throw new Exception("Tweet non trovato");
+                return false;
 
             tweet.dataCreazione = DateTime.UtcNow;
             tweet.testo = postForm.testo;
@@ -140,17 +143,20 @@ namespace Posts.Services
 
             _context.Tweets.Update(tweet);
             await _context.SaveChangesAsync();
+            return true;
         }
 
-        public async Task Elimiweet(int id)
+        public async Task<bool> Elimiweet(int id, string idUtente)
         {
-            Tweet? tweet = await _context.Tweets.FindAsync(id);
+            Tweet? tweet = await _context.Tweets
+                .FirstOrDefaultAsync(t => t.id == id && t.idUtente == idUtente);
 
             if (tweet == null)
-                throw new Exception("Tweet non trovato");
+                return false;
 
             _context.Tweets.Remove(tweet);
             await _context.SaveChangesAsync();
+            return true;
         }
 
         // -----------------------------------------------------------------------

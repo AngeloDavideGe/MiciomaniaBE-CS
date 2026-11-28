@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using UserViews;
 using UserForms;
@@ -48,56 +49,42 @@ namespace Utenti.Controllers
         }
 
         [AllowAnonymous]
-        [HttpGet("get_utente_by_email")]
-        public async Task<ActionResult<object>> GetUtenteByCredentials(
-            [FromQuery] string email,
-            [FromQuery] string password)
+        [EnableRateLimiting("auth")]
+        [HttpPost("login")]
+        public async Task<ActionResult<object>> Login(
+            [FromBody] UserLoginForm loginForm)
         {
-            ActionResult<UserDto?> result =
-                await _task.SingleTask(
-                    new SingleTaskOptions<UserDto?>
-                    {
-                        Task = () => _utentiService.GetUtenteByCredentials(
-                            email,
-                            password
-                        ),
-                        ErrorMessage = "Utente non trovato"
-                    }
-                );
+            UserDto? user = await _utentiService.GetUtenteByCredentials(
+                loginForm.email,
+                loginForm.password
+            );
 
-            if (
-                result.Result is OkObjectResult okResult &&
-                okResult.Value is UserDto user
-            )
+            if (user == null)
+                return Unauthorized();
+
+            string token = _tokenService.GenerateToken(user);
+
+            _backgroundService.FireAndForget(async sp =>
             {
-                string token = _tokenService.GenerateToken(user);
+                CronService cronService =
+                    sp.GetRequiredService<CronService>();
 
-                _backgroundService.FireAndForget(async sp =>
-                {
-                    CronService cronService =
-                        sp.GetRequiredService<CronService>();
-
-                    await cronService.PostUtentiCron(
-                        idUtente: user.id,
-                        notifica: NotificaUtente.LoginUtente,
-                        sezione: SezioneCron.Profilo
-                    );
-                });
-
-                return Ok(new
-                {
-                    user,
-                    token
-                });
-            }
-
-            return result.Result
-                ?? StatusCode(
-                    StatusCodes.Status500InternalServerError
+                await cronService.PostUtentiCron(
+                    idUtente: user.id,
+                    notifica: NotificaUtente.LoginUtente,
+                    sezione: SezioneCron.Profilo
                 );
+            });
+
+            return Ok(new
+            {
+                user,
+                token
+            });
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         [HttpPost("post_utente")]
         public async Task<ActionResult> PostUser(
             [FromBody] UserPostForm userForm)
@@ -127,10 +114,10 @@ namespace Utenti.Controllers
             return result;
         }
 
-        // [Authorize]
-        [AllowAnonymous]
-        [HttpPut("update_utente")]
+        [Authorize]
+        [HttpPut("update_utente/{id}")]
         public async Task<ActionResult> UpdateUser(
+            string id,
             [FromBody] UserDto userForm)
         {
             string? idUtente =
@@ -138,9 +125,20 @@ namespace Utenti.Controllers
                     ClaimTypes.NameIdentifier
                 );
 
-            if (string.IsNullOrEmpty(idUtente))
+            if (string.IsNullOrEmpty(idUtente) || idUtente != id || userForm.id != id)
             {
-                return Unauthorized();
+                return Forbid();
+            }
+
+            string? newPassword = userForm.credenziali.password;
+            if (
+                !string.IsNullOrEmpty(newPassword) &&
+                (newPassword.Length < 12 || newPassword.Length > 128)
+            )
+            {
+                return BadRequest(
+                    "La password deve contenere tra 12 e 128 caratteri"
+                );
             }
 
             return await _task.SqlFunc(
@@ -156,8 +154,7 @@ namespace Utenti.Controllers
             );
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize(Roles = "admin,miciomane")]
         [HttpDelete("delete_utente/{id}")]
         public async Task<ActionResult> DeleteUser(
             string id)
@@ -172,8 +169,7 @@ namespace Utenti.Controllers
             );
         }
 
-        // [Authorize]
-        [AllowAnonymous]
+        [Authorize(Roles = "miciomane")]
         [HttpPut("update_ruolo_admin/{idUtente}")]
         public async Task<ActionResult> UpdateRuoloAdmin(
             string idUtente,

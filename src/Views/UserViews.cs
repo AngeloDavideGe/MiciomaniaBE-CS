@@ -1,4 +1,5 @@
 using AdminModels;
+using System.Text.Json.Serialization;
 
 namespace UserViews
 {
@@ -30,7 +31,8 @@ namespace UserViews
     {
         public string nome { get; set; } = "";
         public string email { get; set; } = "";
-        public string password { get; set; } = "";
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? password { get; set; }
         public string? profilePic { get; set; }
     }
 

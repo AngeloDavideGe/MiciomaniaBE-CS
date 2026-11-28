@@ -9,12 +9,13 @@ using Library.Service.BackGroundService;
 using CronModels;
 using Cron.Services;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Squadre.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class SquadreController
+    public class SquadreController : ControllerBase
     {
         private readonly SquadreService _squadreService;
         private readonly AppTaskService _tasks;
@@ -51,35 +52,35 @@ namespace Squadre.Controllers
             });
         }
 
-        [AllowAnonymous]
+        [Authorize]
         [HttpPut("update_punteggio_giocatore/{idUtente}")]
         public async Task<ActionResult> UpdatePunteggioGiocatore(
             string idUtente,
             [FromBody] SquadreUtenteForm squadreUtenteForm)
         {
-            ActionResult result = await _tasks.SqlFunc(new SqlTaskOptions
+            if (User.FindFirstValue(ClaimTypes.NameIdentifier) != idUtente)
+                return Forbid();
+
+            bool updated = await _squadreService.UpdatePunteggioGiocatore(
+                idUtente,
+                squadreUtenteForm
+            );
+            if (!updated)
+                return Forbid();
+
+            _backgroundService.FireAndForget(async sp =>
             {
-                Sql = () => _squadreService.UpdatePunteggioGiocatore(idUtente, squadreUtenteForm),
-                ErrorMessage = "Errore nell'aggiornamento del punteggio del giocatore",
-                SuccessMessage = "Punteggio del giocatore aggiornato con successo"
+                CronService cronService = sp.GetRequiredService<CronService>();
+
+                await cronService.PostUtentiCron(
+                    idUtente: idUtente,
+                    notifica: NotificaUtente.AggiornamentoPunteggio,
+                    sezione: SezioneCron.Games,
+                    dettaglio: squadreUtenteForm.punteggio.ToString()
+                );
             });
 
-            if (result is OkObjectResult)
-            {
-                _backgroundService.FireAndForget(async sp =>
-                {
-                    CronService cronService = sp.GetRequiredService<CronService>();
-
-                    await cronService.PostUtentiCron(
-                        idUtente: idUtente,
-                        notifica: NotificaUtente.AggiornamentoPunteggio,
-                        sezione: SezioneCron.Games,
-                        dettaglio: squadreUtenteForm.punteggio.ToString()
-                    );
-                });
-            }
-
-            return result;
+            return Ok();
         }
     }
 }

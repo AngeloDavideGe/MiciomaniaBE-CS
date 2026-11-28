@@ -1,6 +1,8 @@
 using Library.Service.TokenServices;
+using Library.Service.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -18,6 +20,13 @@ builder = BuilderService.GetBuilderService(builder);
 string jwtKey =
     builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key non configurato");
+
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key deve contenere almeno 32 byte"
+    );
+}
 
 string jwtIssuer =
     builder.Configuration["Jwt:Issuer"]
@@ -69,6 +78,7 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddHostedService<PasswordHashMigrationHostedService>();
 
 WebApplication app = builder.Build();
 
@@ -78,34 +88,17 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-string configSourcePath =
-    Path.Combine(
-        builder.Environment.ContentRootPath,
-        "Configs",
-        "config.json"
-    );
-
-string configTargetPath =
-    Path.Combine(
-        builder.Environment.WebRootPath,
-        "config.runtime.json"
-    );
-
-if (File.Exists(configSourcePath))
+if (!app.Environment.IsDevelopment())
 {
-    File.Copy(
-        configSourcePath,
-        configTargetPath,
-        overwrite: true
-    );
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseCors();
+app.UseRateLimiter();
 app.UseAuthentication();
-app.UseApiKeyAndAuthorizationValidation();
 app.UseAuthorization();
 app.MapControllers();
 
