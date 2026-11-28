@@ -18,6 +18,11 @@ namespace Library.Service.TokenServices
 
         public string GenerateToken(UserDto user)
         {
+            return GenerateToken(user.id, user.admin.ruolo);
+        }
+
+        public string GenerateToken(string userId, RuoloUtente ruolo)
+        {
             string jwtKey =
                 _configuration["Jwt:Key"]
                 ?? throw new InvalidOperationException(
@@ -46,12 +51,12 @@ namespace Library.Service.TokenServices
             [
                 new Claim(
                     ClaimTypes.NameIdentifier,
-                    user.id
+                    userId
                 ),
 
                 new Claim(
                     ClaimTypes.Role,
-                    user.admin.ruolo.ToDatabaseValue()
+                    ruolo.ToDatabaseValue()
                 ),
 
                 new Claim(

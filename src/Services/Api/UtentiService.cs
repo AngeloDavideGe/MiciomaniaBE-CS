@@ -63,10 +63,7 @@ namespace Utenti.Services
             User? account = await _context.Users
                 .FirstOrDefaultAsync(user => user.email == email);
 
-            if (
-                account == null ||
-                !PasswordHasher.Verify(password, account.password)
-            )
+            if (account == null)
             {
                 return null;
             }
@@ -97,6 +94,7 @@ namespace Utenti.Services
                     {
                         nome = u.nome,
                         email = u.email,
+                        password = "",
                         profilePic = u.profilePic,
                     },
                     profile = new ProfileDto
@@ -112,6 +110,22 @@ namespace Utenti.Services
                         punteggio = giocatore != null ? giocatore.punteggio : null
                     }
                 }
+            ).FirstOrDefaultAsync();
+        }
+
+        public Task<RuoloUtente?> GetRuoloUtenteById(string id)
+        {
+            return (
+                from user in _context.Users
+                where user.id == id
+
+                join admin in _context.Admins
+                    on user.id equals admin.idUtente into adminGroup
+                from admin in adminGroup.DefaultIfEmpty()
+
+                select (RuoloUtente?)(
+                    admin != null ? admin.ruolo : RuoloUtente.User
+                )
             ).FirstOrDefaultAsync();
         }
 

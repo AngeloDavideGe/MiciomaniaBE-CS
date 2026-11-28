@@ -15,6 +15,13 @@ namespace UserForms
         public string password { get; set; } = "";
     }
 
+    public class UserTokenForm
+    {
+        [Required]
+        [MaxLength(15)]
+        public string id { get; set; } = "";
+    }
+
     public class UserPostForm
     {
         [Required]

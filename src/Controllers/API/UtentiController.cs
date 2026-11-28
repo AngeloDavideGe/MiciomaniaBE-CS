@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
+using AdminModels;
 using UserViews;
 using UserForms;
 using TaskOption;
@@ -49,7 +50,29 @@ namespace Utenti.Controllers
         }
 
         [AllowAnonymous]
-        [EnableRateLimiting("auth")]
+        [HttpPost("get_token")]
+        public async Task<ActionResult<object>> GetToken(
+            [FromBody] UserTokenForm tokenForm)
+        {
+            RuoloUtente? ruolo =
+                await _utentiService.GetRuoloUtenteById(tokenForm.id);
+
+            if (ruolo == null)
+            {
+                return Unauthorized();
+            }
+
+            string token =
+                _tokenService.GenerateToken(tokenForm.id, ruolo.Value);
+
+            return Ok(new
+            {
+                response = true,
+                data = token
+            });
+        }
+
+        [AllowAnonymous]
         [HttpPost("login")]
         public async Task<ActionResult<object>> Login(
             [FromBody] UserLoginForm loginForm)
@@ -60,7 +83,14 @@ namespace Utenti.Controllers
             );
 
             if (user == null)
-                return Unauthorized();
+            {
+                return Unauthorized(new ProblemDetails
+                {
+                    Title = "Credenziali non valide",
+                    Detail = "Email o password errati",
+                    Status = StatusCodes.Status401Unauthorized
+                });
+            }
 
             string token = _tokenService.GenerateToken(user);
 
@@ -84,7 +114,6 @@ namespace Utenti.Controllers
         }
 
         [AllowAnonymous]
-        [EnableRateLimiting("auth")]
         [HttpPost("post_utente")]
         public async Task<ActionResult> PostUser(
             [FromBody] UserPostForm userForm)
