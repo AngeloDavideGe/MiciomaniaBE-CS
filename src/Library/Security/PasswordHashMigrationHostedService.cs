@@ -1,9 +1,8 @@
 using Data.ApplicationDbContext;
-using Library.Service.Security;
 using Microsoft.EntityFrameworkCore;
 using UserModels;
 
-namespace Library.Service.Security;
+namespace IndyLibrary.Security.Password;
 
 public sealed class PasswordHashMigrationHostedService : IHostedService
 {

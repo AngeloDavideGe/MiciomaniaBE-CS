@@ -1,4 +1,4 @@
-namespace Library.Service.BackGroundService
+namespace IndyLibrary.Service.BackGroundService
 {
     public class BackGroundService(
         IServiceProvider serviceProvider,

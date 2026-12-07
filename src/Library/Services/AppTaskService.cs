@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TaskOption;
 
-namespace Library.Service.TaskServices
+namespace IndyLibrary.Service.TaskServices
 {
     public class AppTaskService : ControllerBase
     {

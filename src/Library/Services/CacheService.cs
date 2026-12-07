@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using TaskOption;
 
-namespace Library.Service.CacheService
+namespace IndyLibrary.Service.CacheService
 {
     public class CacheService
     {

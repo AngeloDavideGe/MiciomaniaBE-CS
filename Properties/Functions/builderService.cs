@@ -1,11 +1,10 @@
-using Library.Service.TaskServices;
-using Library.Service.BackGroundService;
-using Library.Service.CacheService;
+using IndyLibrary.Service.TaskServices;
+using IndyLibrary.Service.BackGroundService;
+using IndyLibrary.Service.CacheService;
 using Data.ApplicationDbContext;
 using Interazioni.Services;
 using Manga.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Posts.Services;
 using Squadre.Services;

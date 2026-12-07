@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace Library.Service.Security;
+namespace IndyLibrary.Security.Password;
 
 public static class PasswordHasher
 {

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using AdminModels;
-using Library.Service.CacheService;
-using Library.Service.Security;
+using IndyLibrary.Service.CacheService;
+using IndyLibrary.Security.Password;
 using Data.ApplicationDbContext;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;

@@ -1,10 +1,9 @@
-using Library.Service.TokenServices;
-using Library.Service.Security;
+using IndyLibrary.Service.TokenServices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using IndyLibrary.Security.Password;
 
 WebApplicationOptions options = new WebApplicationOptions
 {

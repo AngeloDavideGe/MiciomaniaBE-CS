@@ -5,7 +5,7 @@ using System.Text;
 using AdminModels;
 using UserViews;
 
-namespace Library.Service.TokenServices
+namespace IndyLibrary.Service.TokenServices
 {
     public class TokenService
     {
