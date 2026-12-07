@@ -75,7 +75,6 @@ namespace Squadre.Controllers
                 await cronService.PostUtentiCron(
                     idUtente: idUtente,
                     notifica: NotificaUtente.AggiornamentoPunteggio,
-                    sezione: SezioneCron.Games,
                     dettaglio: squadreUtenteForm.punteggio.ToString()
                 );
             });

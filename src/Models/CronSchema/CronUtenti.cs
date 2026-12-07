@@ -9,18 +9,6 @@ namespace CronModels
         public string sezione { get; set; } = "";
     }
 
-    public enum SezioneCron
-    {
-        Manga,
-        Posts,
-        Admin,
-        Games,
-        Profilo,
-        MangaParodia,
-        CanzoneParodia,
-        Interazioni
-    }
-
     public enum NotificaUtente
     {
         LoginUtente,

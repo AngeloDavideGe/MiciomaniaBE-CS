@@ -101,8 +101,7 @@ namespace Utenti.Controllers
 
                 await cronService.PostUtentiCron(
                     idUtente: user.id,
-                    notifica: NotificaUtente.LoginUtente,
-                    sezione: SezioneCron.Profilo
+                    notifica: NotificaUtente.LoginUtente
                 );
             });
 
@@ -134,8 +133,7 @@ namespace Utenti.Controllers
 
                     await cronService.PostUtentiCron(
                         idUtente: userForm.username,
-                        notifica: NotificaUtente.CreazioneUtente,
-                        sezione: SezioneCron.Profilo
+                        notifica: NotificaUtente.CreazioneUtente
                     );
                 });
             }
@@ -183,6 +181,55 @@ namespace Utenti.Controllers
             );
         }
 
+        [Authorize]
+        [HttpPut("update_password/{id}")]
+        public async Task<ActionResult> UpdateUser(
+            string id,
+            [FromBody] ChangePasswordForm passwordForm)
+        {
+            string? idUtente =
+                User.FindFirstValue(
+                    ClaimTypes.NameIdentifier
+                );
+
+            if (string.IsNullOrEmpty(idUtente) || idUtente != id)
+            {
+                return Forbid();
+            }
+
+            string? newPassword = passwordForm.newPassword;
+            if (
+                string.IsNullOrEmpty(newPassword) ||
+                newPassword.Length < 12 ||
+                newPassword.Length > 20
+            )
+            {
+                return BadRequest(
+                    "La password deve contenere tra 12 e 20 caratteri"
+                );
+            }
+
+            PasswordUpdateResult result = await _utentiService.UpdatePassword(
+                idUtente,
+                passwordForm
+            );
+
+            return result switch
+            {
+                PasswordUpdateResult.Updated =>
+                    Ok(new { message = "Password aggiornata con successo" }),
+                PasswordUpdateResult.CurrentPasswordIncorrect =>
+                    BadRequest("La password attuale non è corretta"),
+                PasswordUpdateResult.NewPasswordMatchesCurrent =>
+                    BadRequest("La nuova password deve essere diversa da quella attuale"),
+                PasswordUpdateResult.UserNotFound =>
+                    NotFound("Utente non trovato"),
+                _ => throw new InvalidOperationException(
+                    $"Risultato cambio password non gestito: {result}"
+                )
+            };
+        }
+
         [Authorize(Roles = "admin,miciomane")]
         [HttpDelete("delete_utente/{id}")]
         public async Task<ActionResult> DeleteUser(
@@ -227,7 +274,6 @@ namespace Utenti.Controllers
                     await cronService.PostUtentiCron(
                         idUtente: idUtente,
                         notifica: NotificaUtente.ModificaRuoloUtente,
-                        sezione: SezioneCron.Admin,
                         dettaglio: ruoloForm.ruolo.ToString()
                     );
                 });

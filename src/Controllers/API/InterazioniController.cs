@@ -107,7 +107,6 @@ namespace Interazioni.Controllers
                     await cronService.PostUtentiCron(
                         idUtente: input.user1,
                         notifica: NotificaUtente.InterazioneUtente,
-                        sezione: SezioneCron.Interazioni,
                         dettaglio: input.user2
                     );
                 });

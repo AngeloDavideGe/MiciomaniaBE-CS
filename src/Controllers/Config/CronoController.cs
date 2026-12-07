@@ -26,13 +26,9 @@ namespace Crono.Controllers
         public async Task<ActionResult<List<CronUtenti>>> GetNotifiche(
             [FromQuery] int maxElems)
         {
-            string? idUtente = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(idUtente))
-                return Forbid();
-
             return await _tasks.SingleTask(new SingleTaskOptions<List<CronUtenti>>
             {
-                Task = () => _cronService.GetUtentiCron(idUtente, maxElems),
+                Task = () => _cronService.GetUtentiCron(maxElems),
                 ErrorMessage = "Errore nel recupero delle notifiche"
             });
         }

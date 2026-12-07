@@ -148,8 +148,8 @@ namespace Data.ApplicationDbContext
                 entity.HasKey(g => g.id);
 
                 entity.HasOne<User>()
-                    .WithOne()
-                    .HasForeignKey<CronUtenti>(g => g.idUtente)
+                    .WithMany()
+                    .HasForeignKey(g => g.idUtente)
                     .OnDelete(DeleteBehavior.Cascade);
             });
         }

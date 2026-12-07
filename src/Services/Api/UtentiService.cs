@@ -12,6 +12,14 @@ using UserViews;
 
 namespace Utenti.Services
 {
+    public enum PasswordUpdateResult
+    {
+        Updated,
+        CurrentPasswordIncorrect,
+        NewPasswordMatchesCurrent,
+        UserNotFound
+    }
+
     public class UtentiService
     {
         private readonly AppDbContext _context;
@@ -159,21 +167,6 @@ namespace Utenti.Services
             if (currentUser == null)
                 throw new InvalidOperationException("Utente non trovato");
 
-            string passwordHash = currentUser.password;
-            string? newPassword = userForm.credenziali.password;
-            if (!string.IsNullOrEmpty(newPassword))
-            {
-                if (newPassword.Length < 12 || newPassword.Length > 128)
-                {
-                    throw new ArgumentException(
-                        "La password deve contenere tra 12 e 128 caratteri",
-                        nameof(userForm)
-                    );
-                }
-
-                passwordHash = PasswordHasher.Hash(newPassword);
-            }
-
             var compleannoParam = new NpgsqlParameter(
                 "compleanno",
                 NpgsqlTypes.NpgsqlDbType.Timestamp
@@ -187,7 +180,6 @@ namespace Utenti.Services
                     {id},
                     {userForm.credenziali.nome},
                     {userForm.credenziali.email},
-                    {passwordHash},
                     {userForm.credenziali.profilePic},
                     {userForm.iscrizione.provincia},
                     {userForm.profile.bio},
@@ -196,6 +188,28 @@ namespace Utenti.Services
                     {JsonSerializer.Serialize(userForm.profile.social)}
                 )"
             );
+        }
+
+        public async Task<PasswordUpdateResult> UpdatePassword(
+            string id,
+            ChangePasswordForm passwordForm)
+        {
+            User? user = await _context.Users
+                .FirstOrDefaultAsync(user => user.id == id);
+
+            if (user == null)
+                return PasswordUpdateResult.UserNotFound;
+
+            if (!PasswordHasher.Verify(passwordForm.oldPassword, user.password))
+                return PasswordUpdateResult.CurrentPasswordIncorrect;
+
+            if (PasswordHasher.Verify(passwordForm.newPassword, user.password))
+                return PasswordUpdateResult.NewPasswordMatchesCurrent;
+
+            user.password = PasswordHasher.Hash(passwordForm.newPassword);
+            await _context.SaveChangesAsync();
+
+            return PasswordUpdateResult.Updated;
         }
 
         public Task EliminaUtente(string id)

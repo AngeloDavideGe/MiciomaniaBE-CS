@@ -47,4 +47,17 @@ namespace UserForms
     {
         public RuoloUtente ruolo { get; set; } = RuoloUtente.User;
     }
+
+    public class ChangePasswordForm
+    {
+        [Required]
+        [MinLength(12)]
+        [MaxLength(20)]
+        public string oldPassword { get; set; } = "";
+
+        [Required]
+        [MinLength(12)]
+        [MaxLength(20)]
+        public string newPassword { get; set; } = "";
+    }
 }
